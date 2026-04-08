@@ -9,7 +9,7 @@ void main() {
       WeatherRouteApp(storage: LocalStorageService()),
     );
 
-    expect(find.textContaining('Weather Route Planner'), findsWidgets);
+    expect(find.text('soranavi'), findsOneWidget);
     expect(find.text('モデルコースを提案'), findsOneWidget);
   });
 }

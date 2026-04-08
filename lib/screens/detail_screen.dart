@@ -130,8 +130,13 @@ class DetailScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CircleAvatar(
-                      radius: 16,
-                      child: Text('$order'),
+                      radius: 18,
+                      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                      child: Text(
+                        '$order',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/search_condition.dart';
 import '../services/local_storage_service.dart';
@@ -29,6 +30,13 @@ class _HomeScreenState extends State<HomeScreen> {
     _restoreLastSearch();
   }
 
+  String? _normalizeArea(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    if (raw == '関西') return '近畿';
+    if (kAreaOptions.contains(raw)) return raw;
+    return null;
+  }
+
   Future<void> _restoreLastSearch() async {
     final last = await widget.storage.loadLastSearch();
     if (!mounted || last == null) return;
@@ -39,7 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _interests
         ..clear()
         ..addAll(last.interests);
-      _area = last.area.isNotEmpty ? last.area : null;
+      _area = _normalizeArea(last.area);
       _departure.text = last.departure;
       _budget.text = last.budget > 0 ? '${last.budget}' : '';
       try {
@@ -132,65 +140,133 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final barWidth = MediaQuery.sizeOf(context).width;
+
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Weather Route Planner'),
-        actions: [
-          IconButton(
-            tooltip: '履歴',
-            onPressed: () {
-              Navigator.of(context).pushNamed('/history');
-            },
-            icon: const Icon(Icons.history),
+        automaticallyImplyLeading: false,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        title: const SizedBox.shrink(),
+        flexibleSpace: Container(
+          width: barWidth,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF1E88E5),
+                Color(0xFF1565C0),
+                Color(0xFF0D47A1),
+              ],
+              stops: [0.0, 0.45, 1.0],
+            ),
           ),
-        ],
+          child: SafeArea(
+            bottom: false,
+            child: SizedBox(
+              width: barWidth,
+              height: kToolbarHeight,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  Text(
+                    'soranavi',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                  ),
+                  Positioned.directional(
+                    textDirection: Directionality.of(context),
+                    end: 4,
+                    top: 0,
+                    bottom: 0,
+                    child: IconButton(
+                      tooltip: '履歴',
+                      onPressed: () {
+                        Navigator.of(context).pushNamed('/history');
+                      },
+                      icon: const Icon(Icons.history_rounded, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          children: [
-            Text(
-              '日帰り旅行のモデルコース',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '条件を入れると、晴れ向け・雨向けのダミーコースをそれぞれ1件ずつ表示します（MVP）。',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.35,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            TripInputForm(
-              formKey: _formKey,
-              selectedPurposes: _purposes,
-              selectedInterests: _interests,
-              onPurposeToggle: (p) => setState(() {
-                if (_purposes.contains(p)) {
-                  _purposes.remove(p);
-                } else {
-                  _purposes.add(p);
-                }
-              }),
-              onInterestToggle: (t) => setState(() {
-                if (_interests.contains(t)) {
-                  _interests.remove(t);
-                } else {
-                  _interests.add(t);
-                }
-              }),
-              area: _area,
-              onAreaChanged: (v) => setState(() => _area = v),
-              selectedDate: _date,
-              onPickDate: _pickDate,
-              departureController: _departure,
-              budgetController: _budget,
-              onSubmit: _submit,
-            ),
-          ],
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              scheme.primaryContainer.withValues(alpha: 0.45),
+              scheme.secondaryContainer.withValues(alpha: 0.22),
+              scheme.surface,
+            ],
+            stops: const [0, 0.38, 1],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                '天気を味方につける\n日帰りプラン',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      height: 1.15,
+                      letterSpacing: -0.8,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '条件を選ぶと、晴れ向け・雨向けのモデルコースをそれぞれ1件ずつご提案します。',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+              ),
+              const SizedBox(height: 26),
+              TripInputForm(
+                formKey: _formKey,
+                selectedPurposes: _purposes,
+                selectedInterests: _interests,
+                onPurposeToggle: (p) => setState(() {
+                  if (_purposes.contains(p)) {
+                    _purposes.remove(p);
+                  } else {
+                    _purposes.add(p);
+                  }
+                }),
+                onInterestToggle: (t) => setState(() {
+                  if (_interests.contains(t)) {
+                    _interests.remove(t);
+                  } else {
+                    _interests.add(t);
+                  }
+                }),
+                area: _area,
+                onAreaChanged: (v) => setState(() => _area = v),
+                selectedDate: _date,
+                onPickDate: _pickDate,
+                departureController: _departure,
+                budgetController: _budget,
+                onSubmit: _submit,
+              ),
+            ],
+          ),
         ),
       ),
     );

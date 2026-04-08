@@ -12,29 +12,72 @@ class WeatherChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Wrap(
       spacing: 8,
-      runSpacing: 6,
+      runSpacing: 8,
       children: [
-        Chip(
-          avatar: Icon(
-            _iconFor(weather.condition),
-            size: 18,
-            color: scheme.primary,
-          ),
-          label: Text(weather.condition),
+        _MiniChip(
+          icon: _iconFor(weather.condition),
+          label: weather.condition,
+          color: scheme.primaryContainer,
+          onColor: scheme.onPrimaryContainer,
         ),
-        Chip(
-          label: Text('${weather.temperature}℃'),
+        _MiniChip(
+          icon: Icons.thermostat_rounded,
+          label: '${weather.temperature}℃',
+          color: scheme.surfaceContainerHighest,
+          onColor: scheme.onSurfaceVariant,
         ),
-        Chip(
-          label: Text('降水 ${weather.precipitationChance}%'),
+        _MiniChip(
+          icon: Icons.water_drop_outlined,
+          label: '降水 ${weather.precipitationChance}%',
+          color: scheme.secondaryContainer.withValues(alpha: 0.85),
+          onColor: scheme.onSecondaryContainer,
         ),
       ],
     );
   }
 
   IconData _iconFor(String condition) {
-    if (condition.contains('晴')) return Icons.wb_sunny_outlined;
-    if (condition.contains('雨')) return Icons.umbrella_outlined;
-    return Icons.cloud_outlined;
+    if (condition.contains('晴')) return Icons.wb_sunny_rounded;
+    if (condition.contains('雨')) return Icons.umbrella_rounded;
+    return Icons.cloud_rounded;
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  const _MiniChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color onColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: onColor),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: onColor,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
+      ),
+    );
   }
 }

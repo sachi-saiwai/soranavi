@@ -75,6 +75,7 @@ class _ResultScreenState extends State<ResultScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         title: const Text('提案結果'),
         leading: IconButton(
@@ -82,8 +83,19 @@ class _ResultScreenState extends State<ResultScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: SafeArea(
-        child: ListView(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              scheme.primaryContainer.withValues(alpha: 0.2),
+              scheme.surface,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
             _SummaryCard(condition: widget.condition),
@@ -102,7 +114,7 @@ class _ResultScreenState extends State<ResultScreen> {
               onOpenDetail: () => _openDetail(_pair.rainy),
             ),
             const SizedBox(height: 20),
-            OutlinedButton.icon(
+            FilledButton.tonalIcon(
               onPressed: () {
                 Navigator.of(context).pushReplacement(
                   MaterialPageRoute<void>(
@@ -110,10 +122,17 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(Icons.tune_rounded),
               label: const Text('条件を変更して再検索'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -128,27 +147,88 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '検索条件',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('目的: ${condition.purposes.join('、')}', style: theme.textTheme.bodyMedium),
-            Text('興味: ${condition.interests.join('、')}', style: theme.textTheme.bodyMedium),
-            Text('地域: ${condition.area}', style: theme.textTheme.bodyMedium),
-            Text('日程: ${condition.date}', style: theme.textTheme.bodyMedium),
-            Text('出発: ${condition.departure}', style: theme.textTheme.bodyMedium),
-            Text('予算: ¥${condition.budget}', style: theme.textTheme.bodyMedium),
+    final scheme = theme.colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          colors: [
+            scheme.primaryContainer.withValues(alpha: 0.55),
+            scheme.surfaceContainerLow.withValues(alpha: 0.9),
           ],
         ),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.fact_check_rounded, color: scheme.primary, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                'この条件で提案しています',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _SummaryLine(icon: Icons.flag_rounded, label: '目的', value: condition.purposes.join('、')),
+          _SummaryLine(icon: Icons.local_offer_rounded, label: '興味', value: condition.interests.join('、')),
+          _SummaryLine(icon: Icons.map_rounded, label: '地域', value: condition.area),
+          _SummaryLine(icon: Icons.event_rounded, label: '日程', value: condition.date),
+          _SummaryLine(icon: Icons.place_rounded, label: '出発', value: condition.departure),
+          _SummaryLine(icon: Icons.payments_rounded, label: '予算', value: '¥${condition.budget}'),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 44,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
