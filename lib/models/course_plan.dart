@@ -1,4 +1,5 @@
 import 'spot_plan.dart';
+import 'travel_leg.dart';
 
 class CoursePlan {
   const CoursePlan({
@@ -10,6 +11,7 @@ class CoursePlan {
     required this.estimatedBudget,
     required this.estimatedDuration,
     required this.spots,
+    required this.travelLegs,
     required this.courseOutfitComment,
   });
 
@@ -22,6 +24,9 @@ class CoursePlan {
   final int estimatedBudget;
   final String estimatedDuration;
   final List<SpotPlan> spots;
+  /// Travel legs including outbound + between spots + return.
+  /// Expected: `spots.length + 1` for full itinerary.
+  final List<TravelLeg> travelLegs;
   final String courseOutfitComment;
 
   Map<String, dynamic> toJson() => {
@@ -33,6 +38,7 @@ class CoursePlan {
         'estimatedBudget': estimatedBudget,
         'estimatedDuration': estimatedDuration,
         'spots': spots.map((s) => s.toJson()).toList(),
+        'travelLegs': travelLegs.map((l) => l.toJson()).toList(),
         'courseOutfitComment': courseOutfitComment,
       };
 
@@ -48,6 +54,9 @@ class CoursePlan {
       courseOutfitComment: json['courseOutfitComment'] as String? ?? '',
       spots: (json['spots'] as List<dynamic>? ?? [])
           .map((e) => SpotPlan.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      travelLegs: (json['travelLegs'] as List<dynamic>? ?? [])
+          .map((e) => TravelLeg.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
   }

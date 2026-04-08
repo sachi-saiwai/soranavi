@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/course_plan.dart';
 import '../models/search_condition.dart';
+import '../models/travel_leg.dart';
 import '../services/local_storage_service.dart';
 import '../widgets/outfit_advice_box.dart';
 import '../widgets/weather_chip.dart';
@@ -116,8 +118,18 @@ class DetailScreen extends StatelessWidget {
 
   List<Widget> _timeline(BuildContext context) {
     final items = <Widget>[];
+    final legs = course.travelLegs;
+    final hasEdges = condition != null && legs.length == course.spots.length + 1;
+
     var order = 1;
-    for (final spot in course.spots) {
+    for (var i = 0; i < course.spots.length; i++) {
+      if (hasEdges) {
+        items.add(_TravelLegCard(leg: legs[i], isEdge: i == 0));
+      } else if (legs.isNotEmpty && i > 0 && (i - 1) < legs.length) {
+        items.add(_TravelLegCard(leg: legs[i - 1], isEdge: false));
+      }
+
+      final spot = course.spots[i];
       items.add(
         Card(
           margin: const EdgeInsets.only(bottom: 12),
@@ -173,6 +185,146 @@ class DetailScreen extends StatelessWidget {
       );
       order++;
     }
+
+    if (hasEdges) {
+      items.add(_TravelLegCard(leg: legs.last, isEdge: true));
+    }
+
     return items;
+  }
+}
+
+class _TravelLegCard extends StatelessWidget {
+  const _TravelLegCard({required this.leg, required this.isEdge});
+
+  final TravelLeg leg;
+  final bool isEdge;
+
+  Future<void> _openMaps(BuildContext context) async {
+    final uri = Uri.tryParse(leg.googleMapsUrl);
+    if (uri == null) return;
+    final ok = await launchUrl(uri, mode: LaunchMode.platformDefault);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Googleマップを開けませんでした')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final title = isEdge ? '行き・帰りの移動' : '移動';
+    final distanceText = (leg.distanceKm == null)
+        ? null
+        : (leg.distanceKm! < 10
+            ? '約${leg.distanceKm!.toStringAsFixed(1)}km'
+            : '約${leg.distanceKm!.toStringAsFixed(0)}km');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.train_rounded, size: 20, color: scheme.primary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (distanceText != null) ...[
+                Text(
+                  distanceText,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Text(
+                '${leg.minutes}分',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${leg.from} → ${leg.to}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.payments_rounded,
+                  size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Text(
+                '目安 ¥${leg.costYen}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(Icons.tips_and_updates_rounded,
+                  size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  leg.note,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              onPressed: () => _openMaps(context),
+              icon: const Icon(Icons.map_rounded, size: 18),
+              label: const Text('Googleマップで見る'),
+              style: FilledButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
